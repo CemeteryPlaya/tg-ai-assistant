@@ -21,6 +21,7 @@ from .sessions import InMemorySessions
 
 
 def setup_logging(department_id: str, level: str) -> None:
+    # Call once per process: logging.basicConfig is a no-op on subsequent calls.
     log_dir = Path("logs")
     log_dir.mkdir(exist_ok=True)
     logging.basicConfig(
@@ -46,6 +47,8 @@ def main() -> None:
     setup_logging(cfg.department.id, os.environ.get("LOG_LEVEL", "INFO"))
     log = logging.getLogger("openclaw")
 
+    # Per-department data dir for isolation; reserved for future on-disk state
+    # (e.g. SQLite). Unused today since InMemorySessions keeps history in memory.
     Path("data", cfg.department.id).mkdir(parents=True, exist_ok=True)
 
     token = os.environ.get(cfg.department.bot_token_env)

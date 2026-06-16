@@ -9,6 +9,7 @@ instructions, and keeps per-user conversation context in memory.
 1. `python -m venv .venv && . .venv/Scripts/activate` (Linux/macOS: `. .venv/bin/activate`)
 2. `pip install -e ".[dev]"`
 3. `cp .env.example .env` and fill in `ANTHROPIC_API_KEY` and each bot token.
+4. `cp config/hr.example.yaml config/hr.yaml` — your runtime config (edit it as needed; it holds no secrets — the token comes from the env var named in `bot_token_env`).
 
 ## Run a bot
 

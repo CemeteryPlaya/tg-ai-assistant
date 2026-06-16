@@ -18,4 +18,6 @@ ui:
     - { id: onboarding,    label: "🚀 Онбординг сотрудника" }
 
 access:
+  # Telegram numeric user id(s) allowed to use this bot.
+  # Empty list = open to EVERYONE (a warning is logged at startup).
   allowed_users: []
