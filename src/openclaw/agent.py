@@ -22,7 +22,10 @@ def load_prompt(cfg: AgentCfg, base_dir: Path) -> str:
     """Return the instructions text, inline or read from a file relative to base_dir."""
     if cfg.system_prompt is not None:
         return cfg.system_prompt
-    assert cfg.system_prompt_file is not None  # guaranteed by AgentCfg validator
+    if cfg.system_prompt_file is None:
+        # Guaranteed by AgentCfg's validator, but raise explicitly so the error
+        # survives `python -O` (which strips asserts) and stays readable.
+        raise ValueError("AgentCfg has neither system_prompt nor system_prompt_file")
     return (base_dir / cfg.system_prompt_file).read_text(encoding="utf-8")
 
 
