@@ -1,0 +1,30 @@
+[project]
+name = "openclaw"
+version = "0.1.0"
+description = "Department Telegram AI assistant template (one process per bot)"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic-ai>=1.0",
+    "aiogram>=3.7",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["src"]
+testpaths = ["tests"]
