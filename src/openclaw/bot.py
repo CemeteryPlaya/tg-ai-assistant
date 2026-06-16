@@ -41,6 +41,8 @@ def find_item(cfg: DepartmentConfig, item_id: str) -> MenuItem | None:
 
 
 async def handle_start(message: Message, cfg: DepartmentConfig) -> None:
+    if message.from_user is None:  # channel posts / anonymous admins have no user
+        return
     if not allowed(cfg, message.from_user.id):
         await message.answer(DENIED)
         return
@@ -50,7 +52,8 @@ async def handle_start(message: Message, cfg: DepartmentConfig) -> None:
 async def handle_menu(callback: CallbackQuery, cfg: DepartmentConfig) -> None:
     item = find_item(cfg, (callback.data or "").removeprefix("menu:"))
     label = item.label if item else "задача"
-    await callback.message.answer(f"Опишите детали для «{label}», и я помогу.")
+    if callback.message is not None:  # None if the original message is too old
+        await callback.message.answer(f"Опишите детали для «{label}», и я помогу.")
     await callback.answer()
 
 
@@ -60,6 +63,8 @@ async def handle_text(
     agent: Agent,
     sessions: SessionStore,
 ) -> None:
+    if message.from_user is None:  # channel posts / anonymous admins have no user
+        return
     if not allowed(cfg, message.from_user.id):
         await message.answer(DENIED)
         return

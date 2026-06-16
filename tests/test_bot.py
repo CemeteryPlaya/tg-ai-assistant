@@ -125,3 +125,20 @@ async def test_menu_unknown_id_uses_fallback_label():
     await handle_menu(c, cfg)
     assert "задача" in c.message.answer.call_args.args[0]
     c.answer.assert_awaited_once()
+
+
+async def test_start_ignores_message_without_user():
+    cfg = make_config(allowed_users=[])
+    m = make_message(user_id=1)
+    m.from_user = None  # channel post / anonymous admin
+    await handle_start(m, cfg)
+    m.answer.assert_not_awaited()
+
+
+async def test_menu_handles_missing_message():
+    cfg = make_config()
+    c = AsyncMock()
+    c.data = "menu:leave_request"
+    c.message = None  # original message too old
+    await handle_menu(c, cfg)  # must not raise
+    c.answer.assert_awaited_once()
