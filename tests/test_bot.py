@@ -2,7 +2,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 from openclaw.bot import (
     DENIED,
+    ERROR,
     allowed,
+    find_item,
     handle_menu,
     handle_start,
     handle_text,
@@ -91,3 +93,35 @@ async def test_text_runs_agent_persists_and_replies():
     agent.run.assert_awaited_once()
     sessions.set.assert_called_once_with(1, ["m1", "m2"])
     m.answer.assert_awaited_with("ответ")
+
+
+async def test_text_replies_error_when_agent_raises():
+    cfg = make_config(allowed_users=[])
+    m = make_message(text="вопрос", user_id=1)
+
+    agent = MagicMock()
+    agent.run = AsyncMock(side_effect=RuntimeError("boom"))
+
+    sessions = MagicMock()
+    sessions.get.return_value = []
+
+    await handle_text(m, cfg, agent, sessions)
+
+    m.answer.assert_awaited_once_with(ERROR)
+    sessions.set.assert_not_called()  # history must not be persisted on failure
+
+
+def test_find_item_returns_match_or_none():
+    cfg = make_config(menu=[{"id": "a", "label": "A"}])
+    assert find_item(cfg, "a").label == "A"
+    assert find_item(cfg, "missing") is None
+
+
+async def test_menu_unknown_id_uses_fallback_label():
+    cfg = make_config(menu=[{"id": "a", "label": "A"}])
+    c = AsyncMock()
+    c.data = "menu:does_not_exist"
+    c.message = AsyncMock()
+    await handle_menu(c, cfg)
+    assert "задача" in c.message.answer.call_args.args[0]
+    c.answer.assert_awaited_once()
