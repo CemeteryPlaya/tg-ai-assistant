@@ -1,0 +1,21 @@
+department:
+  id: hr
+  name: "HR-ассистент"
+  bot_token_env: HR_BOT_TOKEN
+
+agent:
+  model: claude-sonnet-4-6
+  system_prompt_file: prompts/hr.md
+  max_tokens: 2048
+
+ui:
+  greeting: |
+    Привет! Я HR-ассистент 🤝
+    Помогу с типовыми задачами. Выберите кнопку или просто напишите вопрос.
+  menu:
+    - { id: leave_request, label: "🏖 Заявка на отпуск" }
+    - { id: policy_q,      label: "📋 Вопрос по политикам" }
+    - { id: onboarding,    label: "🚀 Онбординг сотрудника" }
+
+access:
+  allowed_users: []
