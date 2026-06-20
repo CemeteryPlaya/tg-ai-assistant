@@ -19,6 +19,11 @@ ui:
     - { id: onboarding,    label: "🚀 Онбординг сотрудника" }
 
 access:
-  # Telegram numeric user id(s) allowed to use this bot.
-  # Empty list = open to EVERYONE (a warning is logged at startup).
+  # Pre-approved employee ids (active immediately). Everyone else must request
+  # access via the bot (sends ФИО → admin confirms).
   allowed_users: []
+  # Env var names (values live in .env). admin_ids_env holds comma-separated
+  # super-admin ids; admin_secret_env holds an optional secret word that promotes
+  # whoever sends it to super-admin.
+  admin_ids_env: HR_ADMIN_IDS
+  admin_secret_env: HR_ADMIN_SECRET
