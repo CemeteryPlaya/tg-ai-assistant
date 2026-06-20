@@ -4,16 +4,31 @@ from unittest.mock import AsyncMock
 
 from pydantic_ai.models.test import TestModel
 
-from openclaw.bot import ERROR, find_item, handle_start, handle_text, menu_keyboard
+from openclaw.access import Role
+from openclaw.bot import ERROR, find_item, handle_start, handle_text, start_keyboard
 from openclaw.onboarding import Onboarding
 from tests.factories import FakeBot, FakeMessage, FakeState, make_config, make_services, make_user
 
 
-def test_menu_keyboard_has_one_button_per_item():
+def _datas(kb):
+    return [b.callback_data for row in kb.inline_keyboard for b in row]
+
+
+def test_start_keyboard_menu_items_for_employee():
     cfg = make_config(menu=[{"id": "a", "label": "A"}, {"id": "b", "label": "B"}])
-    kb = menu_keyboard(cfg.ui.menu)
-    assert len(kb.inline_keyboard) == 2
-    assert kb.inline_keyboard[0][0].callback_data == "menu:a"
+    kb = start_keyboard(cfg, Role.EMPLOYEE)
+    assert _datas(kb) == ["menu:a", "menu:b"]  # no admin button
+
+
+def test_start_keyboard_adds_admin_button_for_admin():
+    cfg = make_config(menu=[{"id": "a", "label": "A"}])
+    assert "adm:panel" in _datas(start_keyboard(cfg, Role.SUPER_ADMIN))
+
+
+def test_start_keyboard_none_when_empty_for_employee():
+    cfg = make_config()
+    cfg.ui.menu.clear()
+    assert start_keyboard(cfg, Role.EMPLOYEE) is None
 
 
 def test_find_item_returns_match_or_none():
@@ -38,6 +53,14 @@ async def test_start_unknown_prompts_name(tmp_path: Path):
     await handle_start(m, svc, state)
     assert "ФИО" in m.answers[-1].text
     assert await state.get_state() is Onboarding.awaiting_full_name
+
+
+async def test_start_shows_admin_button_for_admin(tmp_path: Path):
+    svc = make_services(tmp_path, env_admin_ids={1})  # super-admin
+    m = FakeMessage("/start", make_user(1), FakeBot())
+    await handle_start(m, svc, FakeState())
+    datas = [b.callback_data for row in m.answers[0].reply_markup.inline_keyboard for b in row]
+    assert "adm:panel" in datas
 
 
 async def test_text_active_runs_agent_and_archives(tmp_path: Path):

@@ -94,6 +94,26 @@ async def test_revoke_blocks_env_super(tmp_path: Path):
     assert row is None or row.status != "denied"
 
 
+async def test_panel_callback_opens_for_super(tmp_path: Path):
+    svc = make_services(tmp_path, env_admin_ids={2})
+    bot = FakeBot()
+    msg = FakeMessage("", make_user(2), bot)
+    cb = FakeCallback("adm:panel", make_user(2), msg, bot)
+    await admin.show_panel(cb, svc)
+    assert msg.answers[-1].reply_markup is not None
+
+
+async def test_panel_callback_denied_for_employee(tmp_path: Path):
+    svc = make_services(tmp_path)
+    svc.users.upsert_active(7)
+    bot = FakeBot()
+    msg = FakeMessage("", make_user(7), bot)
+    cb = FakeCallback("adm:panel", make_user(7), msg, bot)
+    await admin.show_panel(cb, svc)
+    assert msg.answers == []
+    assert cb.answers and cb.answers[-1].show_alert
+
+
 async def test_revoke_employee(tmp_path: Path):
     svc = make_services(tmp_path, env_admin_ids={2})
     svc.users.upsert_active(5)

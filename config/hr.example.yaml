@@ -11,12 +11,10 @@ agent:
 
 ui:
   greeting: |
-    Привет! Я HR-ассистент 🤝
-    Помогу с типовыми задачами. Выберите кнопку или просто напишите вопрос.
-  menu:
-    - { id: leave_request, label: "🏖 Заявка на отпуск" }
-    - { id: policy_q,      label: "📋 Вопрос по политикам" }
-    - { id: onboarding,    label: "🚀 Онбординг сотрудника" }
+    ИИ-ассистент. Напишите вопрос или опишите задачу — отвечу по существу.
+  # No preset task buttons for the universal template. Admins additionally get a
+  # "🛡 Админ" button injected at runtime.
+  menu: []
 
 access:
   # Pre-approved employee ids (active immediately). Everyone else must request

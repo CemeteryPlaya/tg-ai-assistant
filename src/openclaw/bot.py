@@ -14,7 +14,7 @@ from aiogram.types import (
 )
 
 from . import admin, onboarding
-from .access import Role, can_use_bot, resolve_role
+from .access import Role, can_manage_access, can_use_bot, resolve_role
 from .agent import Deps
 from .config import DepartmentConfig, MenuItem
 from .onboarding import Onboarding, full_tg_name
@@ -29,12 +29,15 @@ NO_ACCESS = "Нет доступа."
 SECRET_PROMOTED = "Вы назначены главным администратором."
 
 
-def menu_keyboard(menu: list[MenuItem]) -> InlineKeyboardMarkup:
+def start_keyboard(cfg: DepartmentConfig, role: Role) -> InlineKeyboardMarkup | None:
+    """Menu buttons from config plus an admin entry for admins. None if empty."""
     rows = [
         [InlineKeyboardButton(text=item.label, callback_data=f"menu:{item.id}")]
-        for item in menu
+        for item in cfg.ui.menu
     ]
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+    if can_manage_access(role):
+        rows.append([InlineKeyboardButton(text="🛡 Админ", callback_data="adm:panel")])
+    return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
 
 def find_item(cfg: DepartmentConfig, item_id: str) -> MenuItem | None:
@@ -86,7 +89,7 @@ async def handle_start(message: Message, svc: Services, state) -> None:
     role = resolve(svc, message.from_user)
     if await _gate_inactive(message, role, state):
         return
-    await message.answer(svc.cfg.ui.greeting, reply_markup=menu_keyboard(svc.cfg.ui.menu))
+    await message.answer(svc.cfg.ui.greeting, reply_markup=start_keyboard(svc.cfg, role))
 
 
 async def handle_menu(callback: CallbackQuery, svc: Services) -> None:

@@ -55,6 +55,17 @@ async def open_panel(message: Message, svc: Services) -> None:
     await message.answer("Админ-панель:", reply_markup=panel_keyboard(role))
 
 
+async def show_panel(callback: CallbackQuery, svc: Services) -> None:
+    """Open the panel from the inline 'Админ' button in the greeting."""
+    role = _role(svc, callback.from_user.id)
+    if not can_manage_access(role):
+        await callback.answer(NOT_ADMIN, show_alert=True)
+        return
+    if callback.message is not None:
+        await callback.message.answer("Админ-панель:", reply_markup=panel_keyboard(role))
+    await callback.answer()
+
+
 async def _guard(callback: CallbackQuery, svc: Services, *, need_super: bool) -> Role | None:
     role = _role(svc, callback.from_user.id)
     ok = can_manage_admins(role) if need_super else can_manage_access(role)
@@ -210,6 +221,10 @@ def register(dp: Dispatcher, svc: Services) -> None:
     @dp.message(Command("admin"))
     async def _open(message: Message) -> None:
         await open_panel(message, svc)
+
+    @dp.callback_query(F.data == "adm:panel")
+    async def _panel(callback: CallbackQuery) -> None:
+        await show_panel(callback, svc)
 
     @dp.callback_query(F.data == "adm:users")
     async def _users(callback: CallbackQuery) -> None:
