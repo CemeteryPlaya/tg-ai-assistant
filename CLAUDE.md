@@ -12,11 +12,15 @@ OpenRouter/Anthropic), который помогает сотрудникам с
 
 ## Текущий статус
 
-- **Фаза 1 (MVP) — ГОТОВО.** Рабочий шаблон: бот отвечает на сообщения через Claude
-  с инструкциями департамента, меню-кнопки (заглушки), история диалога в памяти,
-  доступ по белому списку, изоляция данных/логов по департаменту.
-- **Фаза 2 — СПЕКА-ЧЕРНОВИК** (размножение на 4 бота + инструменты + слой прав + меню задач
-  + аудит + постоянное хранилище). Требует брейншторма перед детальным планом.
+- **Фаза 1 (MVP) — ГОТОВО.** Рабочий шаблон: бот отвечает на сообщения через LLM
+  с инструкциями департамента, меню-кнопки (заглушки), изоляция данных/логов по департаменту.
+- **Слой доступа/админки — ГОТОВО (ветка `Sanjar`).** Whitelist только для сотрудников
+  (SQLite на департамент), онбординг (самозапрос ФИО + подтверждение / добавление по ID),
+  роли super_admin/admin/employee, inline-панель `/admin`, секретное слово/`ADMIN_IDS`,
+  файловый JSONL-архив диалога с восстановлением контекста (заменил in-memory историю).
+  Спека/план: `docs/superpowers/{specs,plans}/2026-06-18-access-control-and-admin*`.
+- **Фаза 2 — СПЕКА-ЧЕРНОВИК** (инструменты + слой прав на действия + меню задач + аудит).
+  Часть ядра (хранилище/права доступа) уже заложена слоем выше. Требует брейншторма.
 - **Фаза 3 — СПЕКА-ЧЕРНОВИК** (computer-use на офисном ПК). Требует брейншторма.
 
 ## Ключевые решения (зафиксированы)
@@ -39,13 +43,18 @@ OpenRouter/Anthropic), который помогает сотрудникам с
 ```
 src/openclaw/
   config.py     # pydantic-модели конфига + load_config (валидация при старте)
-  sessions.py   # SessionStore (Protocol) + InMemorySessions
-  agent.py      # Deps, load_prompt, build_agent (Pydantic AI)
-  bot.py        # aiogram-хендлеры (/start, кнопки, текст) + build_dispatcher
-  __main__.py   # точка входа: загрузка конфига → агент → диспетчер → polling
+  agent.py      # Deps, load_prompt, build_model (провайдер), build_agent
+  access.py     # Role(enum), resolve_role, проверки прав, parse_admin_ids
+  archive.py    # ChatArchive — JSONL-архив диалога + восстановление контекста
+  services.py   # Services — бандл зависимостей для хендлеров
+  storage/db.py + storage/users.py   # SQLite-подключение + UserStore (whitelist/роли/заявки)
+  onboarding.py # FSM самозапроса доступа + approve/deny заявок
+  admin.py      # inline-панель /admin (управление доступом и ролями)
+  bot.py        # aiogram-хендлеры (гейт по роли) + build_dispatcher(services)
+  __main__.py   # точка входа: конфиг → БД/архив/агент → диспетчер → polling
 config/
   hr.example.yaml + prompts/hr.md   # пример департамента
-tests/          # config/sessions/agent/bot/wiring + conftest (ALLOW_MODEL_REQUESTS=False)
+tests/          # config/storage/access/archive/agent/bot/onboarding/admin/wiring + conftest
 docs/
   ROADMAP.md                         # дорожная карта всех фаз — ЧИТАТЬ ВТОРЫМ
   superpowers/specs/                 # дизайн-документы по фазам
@@ -57,7 +66,7 @@ docs/
 ```bash
 python -m venv .venv && . .venv/Scripts/activate   # Linux/macOS: . .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                                           # 34 теста, без обращений к API
+pytest -q                                           # 65 тестов, без обращений к API
 python -m openclaw --config config/hr.yaml          # поднять бота (нужны .env: токен + ключ)
 ```
 

@@ -38,7 +38,15 @@ Pydantic AI (LLM-провайдер настраивается: OpenRouter/Anthr
 (заглушки), история в памяти, доступ по белому списку, изоляция данных/логов.
 - Спека: [specs/2026-06-16-tg-ai-assistant-template-design.md](superpowers/specs/2026-06-16-tg-ai-assistant-template-design.md)
 - План: [plans/2026-06-16-tg-ai-assistant-template-mvp.md](superpowers/plans/2026-06-16-tg-ai-assistant-template-mvp.md)
-- Результат: пакет `openclaw`, 34 теста зелёные, README, пример HR.
+- Результат: пакет `openclaw`, README, пример HR.
+
+### Слой доступа и админки ✅ ГОТОВО (ветка `Sanjar`)
+Общий для всех ботов слой перед доменными функциями: whitelist только для сотрудников
+(SQLite на департамент), онбординг (самозапрос ФИО + подтверждение / добавление по ID),
+роли super_admin/admin/employee, inline-панель `/admin`, бутстрап через `ADMIN_IDS`/секрет,
+файловый JSONL-архив диалога с восстановлением контекста. 65 тестов зелёные.
+- Спека: [specs/2026-06-18-access-control-and-admin-design.md](superpowers/specs/2026-06-18-access-control-and-admin-design.md)
+- План: [plans/2026-06-18-access-control-and-admin.md](superpowers/plans/2026-06-18-access-control-and-admin.md)
 
 ### Фаза 2 — Мультидепартамент + инструменты + права 🟡 СПЕКА-ЧЕРНОВИК
 Размножение на Планирование/Финансы/Операционку конфигом; реестр инструментов
