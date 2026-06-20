@@ -13,7 +13,7 @@ from aiogram.types import (
     Message,
 )
 
-from . import onboarding
+from . import admin, onboarding
 from .access import Role, can_use_bot, resolve_role
 from .agent import Deps
 from .config import DepartmentConfig, MenuItem
@@ -150,6 +150,10 @@ def build_dispatcher(svc: Services) -> Dispatcher:
     @dp.message(Onboarding.awaiting_full_name)
     async def _name(message: Message, state) -> None:
         await onboarding.receive_full_name(message, state, svc)
+
+    # /admin command + admin callbacks + add-by-id FSM — must be registered
+    # before the generic text catch-all below.
+    admin.register(dp, svc)
 
     @dp.message(F.text)
     async def _text(message: Message, state) -> None:
