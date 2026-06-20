@@ -3,6 +3,9 @@ __pycache__/
 .venv/
 venv/
 .env
+# Runtime per-department configs (only *.example.yaml is tracked)
+config/*.yaml
+!config/*.example.yaml
 data/
 logs/
 .pytest_cache/

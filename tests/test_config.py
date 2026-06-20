@@ -33,6 +33,23 @@ def test_defaults_applied():
     assert cfg.agent.max_tokens == 256
 
 
+def test_provider_defaults_to_anthropic():
+    cfg = DepartmentConfig.model_validate(_base_dict(system_prompt="x"))
+    assert cfg.agent.provider == "anthropic"
+
+
+def test_provider_openrouter_accepted():
+    cfg = DepartmentConfig.model_validate(
+        _base_dict(system_prompt="x", provider="openrouter")
+    )
+    assert cfg.agent.provider == "openrouter"
+
+
+def test_rejects_unknown_provider():
+    with pytest.raises(ValidationError):
+        DepartmentConfig.model_validate(_base_dict(system_prompt="x", provider="cohere"))
+
+
 def test_rejects_both_prompt_sources():
     with pytest.raises(ValidationError):
         DepartmentConfig.model_validate(

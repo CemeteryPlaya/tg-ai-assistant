@@ -5,8 +5,8 @@
 ## Что это за проект
 
 **OpenClaw** — переиспользуемый шаблон Telegram-ботов-ассистентов для департаментов.
-Каждый бот = AI-агент на базе Anthropic API (через **Pydantic AI**), который помогает
-сотрудникам с рутинными задачами. Планируется ≥4 ботов: **HR, Планирование, Финансы,
+Каждый бот = AI-агент на базе **Pydantic AI** (LLM-провайдер настраивается per-департамент:
+OpenRouter/Anthropic), который помогает сотрудникам с рутинными задачами. Планируется ≥4 ботов: **HR, Планирование, Финансы,
 Операционка** (далее ещё). В будущих фазах агент должен **сам выполнять действия**
 (почта, файлы/диск, действия на ПК), в т.ч. автономно — с настраиваемым слоем прав.
 
@@ -21,7 +21,9 @@
 
 ## Ключевые решения (зафиксированы)
 
-- **Язык/стек:** Python 3.10+, Pydantic AI (провайдер Anthropic), aiogram v3, PyYAML, python-dotenv.
+- **Язык/стек:** Python 3.10+, Pydantic AI (LLM-провайдер настраивается через `agent.provider`:
+  `openrouter`/`anthropic`; HR по умолчанию — OpenRouter + `minimax/minimax-m3`), aiogram v3, PyYAML, python-dotenv.
+  Ключ провайдера в env: `OPENROUTER_API_KEY` или `ANTHROPIC_API_KEY`.
 - **Изоляция:** один кодбейс, **один процесс на департамент** (`python -m openclaw --config <yaml>`).
   Изоляция памяти/файлов на уровне ОС; `department.id` задаёт `data/<id>/` и `logs/<id>.log`.
 - **Конфиг на департамент:** всё различие ботов — в YAML + файле промпта; секреты только в `.env`.
@@ -55,7 +57,7 @@ docs/
 ```bash
 python -m venv .venv && . .venv/Scripts/activate   # Linux/macOS: . .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                                           # 29 тестов, без обращений к API
+pytest -q                                           # 34 теста, без обращений к API
 python -m openclaw --config config/hr.yaml          # поднять бота (нужны .env: токен + ключ)
 ```
 

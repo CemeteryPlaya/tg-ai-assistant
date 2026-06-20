@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic_ai import Agent
+from pydantic_ai.models import Model
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.openrouter import OpenRouterModel
 
 from .config import AgentCfg, DepartmentConfig
 
@@ -29,10 +32,21 @@ def load_prompt(cfg: AgentCfg, base_dir: Path) -> str:
     return (base_dir / cfg.system_prompt_file).read_text(encoding="utf-8")
 
 
+def build_model(cfg: AgentCfg) -> Model:
+    """Build the LLM model for the configured provider.
+
+    Both providers read their API key from the environment at construction time
+    (``ANTHROPIC_API_KEY`` / ``OPENROUTER_API_KEY``).
+    """
+    if cfg.provider == "openrouter":
+        return OpenRouterModel(cfg.model)
+    return AnthropicModel(cfg.model)
+
+
 def build_agent(cfg: DepartmentConfig, base_dir: Path) -> Agent[Deps, str]:
     """Construct the department agent. base_dir resolves any prompt file path."""
     return Agent(
-        f"anthropic:{cfg.agent.model}",
+        build_model(cfg.agent),
         deps_type=Deps,
         output_type=str,
         instructions=load_prompt(cfg.agent, base_dir),

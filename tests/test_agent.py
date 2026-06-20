@@ -1,10 +1,12 @@
 from pathlib import Path
 
 from pydantic_ai import ModelResponse, TextPart
+from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.openrouter import OpenRouterModel
 from pydantic_ai.models.test import TestModel
 
-from openclaw.agent import Deps, build_agent, load_prompt
+from openclaw.agent import Deps, build_agent, build_model, load_prompt
 from openclaw.config import AgentCfg
 from tests.factories import MARKER, make_config
 
@@ -18,6 +20,21 @@ def test_load_prompt_from_file(tmp_path: Path):
     (tmp_path / "p.md").write_text("file text", encoding="utf-8")
     cfg = AgentCfg(system_prompt_file="p.md")
     assert load_prompt(cfg, tmp_path) == "file text"
+
+
+def test_build_model_defaults_to_anthropic():
+    model = build_model(AgentCfg(model="claude-sonnet-4-6", system_prompt="x"))
+    assert isinstance(model, AnthropicModel)
+    assert model.model_name == "claude-sonnet-4-6"
+
+
+def test_build_model_openrouter_provider():
+    cfg = AgentCfg(
+        provider="openrouter", model="minimax/minimax-m3", system_prompt="x"
+    )
+    model = build_model(cfg)
+    assert isinstance(model, OpenRouterModel)
+    assert model.model_name == "minimax/minimax-m3"
 
 
 def test_instructions_reach_model(tmp_path: Path):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, model_validator
@@ -15,6 +16,7 @@ class DepartmentMeta(BaseModel):
 
 
 class AgentCfg(BaseModel):
+    provider: Literal["anthropic", "openrouter"] = "anthropic"
     model: str = "claude-sonnet-4-6"
     system_prompt: str | None = None
     system_prompt_file: str | None = None

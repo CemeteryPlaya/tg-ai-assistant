@@ -4,7 +4,8 @@ department:
   bot_token_env: HR_BOT_TOKEN
 
 agent:
-  model: claude-sonnet-4-6
+  provider: openrouter            # openrouter | anthropic
+  model: minimax/minimax-m3       # for anthropic use e.g. claude-sonnet-4-6
   system_prompt_file: prompts/hr.md
   max_tokens: 2048
 
