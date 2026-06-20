@@ -45,6 +45,8 @@ class UICfg(BaseModel):
 
 class AccessCfg(BaseModel):
     allowed_users: list[int] = []
+    admin_ids_env: str | None = None
+    admin_secret_env: str | None = None
 
 
 class DepartmentConfig(BaseModel):

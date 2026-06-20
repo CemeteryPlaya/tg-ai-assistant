@@ -50,6 +50,24 @@ def test_rejects_unknown_provider():
         DepartmentConfig.model_validate(_base_dict(system_prompt="x", provider="cohere"))
 
 
+def test_access_admin_envs_default_none():
+    cfg = DepartmentConfig.model_validate(_base_dict(system_prompt="x"))
+    assert cfg.access.admin_ids_env is None
+    assert cfg.access.admin_secret_env is None
+
+
+def test_access_admin_envs_parsed():
+    data = _base_dict(system_prompt="x")
+    data["access"] = {
+        "allowed_users": [111],
+        "admin_ids_env": "HR_ADMIN_IDS",
+        "admin_secret_env": "HR_ADMIN_SECRET",
+    }
+    cfg = DepartmentConfig.model_validate(data)
+    assert cfg.access.admin_ids_env == "HR_ADMIN_IDS"
+    assert cfg.access.admin_secret_env == "HR_ADMIN_SECRET"
+
+
 def test_rejects_both_prompt_sources():
     with pytest.raises(ValidationError):
         DepartmentConfig.model_validate(
