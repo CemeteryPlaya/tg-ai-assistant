@@ -1,36 +1,12 @@
-from unittest.mock import AsyncMock, MagicMock
+from pathlib import Path
 
-from openclaw.bot import (
-    DENIED,
-    ERROR,
-    allowed,
-    find_item,
-    handle_menu,
-    handle_start,
-    handle_text,
-    menu_keyboard,
-)
-from tests.factories import make_config
+from unittest.mock import AsyncMock
 
+from pydantic_ai.models.test import TestModel
 
-def make_message(text: str = "привет", user_id: int = 1, chat_id: int = 10):
-    m = AsyncMock()  # m.answer is an awaitable AsyncMock
-    m.text = text
-    m.from_user = MagicMock(id=user_id)
-    m.chat = MagicMock(id=chat_id)
-    m.bot = AsyncMock()  # m.bot.send_chat_action is awaitable
-    return m
-
-
-def test_allowed_open_when_whitelist_empty():
-    cfg = make_config(allowed_users=[])
-    assert allowed(cfg, 999) is True
-
-
-def test_allowed_respects_whitelist():
-    cfg = make_config(allowed_users=[111])
-    assert allowed(cfg, 111) is True
-    assert allowed(cfg, 999) is False
+from openclaw.bot import ERROR, find_item, handle_start, handle_text, menu_keyboard
+from openclaw.onboarding import Onboarding
+from tests.factories import FakeBot, FakeMessage, FakeState, make_config, make_services, make_user
 
 
 def test_menu_keyboard_has_one_button_per_item():
@@ -40,105 +16,55 @@ def test_menu_keyboard_has_one_button_per_item():
     assert kb.inline_keyboard[0][0].callback_data == "menu:a"
 
 
-async def test_start_denies_unlisted_user():
-    cfg = make_config(allowed_users=[111])
-    m = make_message(user_id=999)
-    await handle_start(m, cfg)
-    m.answer.assert_awaited_once_with(DENIED)
-
-
-async def test_start_shows_greeting_and_menu():
-    cfg = make_config(allowed_users=[])
-    m = make_message(user_id=1)
-    await handle_start(m, cfg)
-    args, kwargs = m.answer.call_args
-    assert args[0] == cfg.ui.greeting
-    assert kwargs["reply_markup"] is not None
-
-
-async def test_menu_returns_seed_prompt():
-    cfg = make_config()
-    c = AsyncMock()
-    c.data = "menu:leave_request"
-    c.message = AsyncMock()
-    await handle_menu(c, cfg)
-    c.message.answer.assert_awaited_once()
-    assert "Заявка на отпуск" in c.message.answer.call_args.args[0]
-    c.answer.assert_awaited_once()
-
-
-async def test_text_denies_unlisted_user():
-    cfg = make_config(allowed_users=[111])
-    m = make_message(user_id=999)
-    await handle_text(m, cfg, agent=AsyncMock(), sessions=MagicMock())
-    m.answer.assert_awaited_once_with(DENIED)
-
-
-async def test_text_runs_agent_persists_and_replies():
-    cfg = make_config(allowed_users=[])
-    m = make_message(text="вопрос", user_id=1)
-
-    result = MagicMock()
-    result.output = "ответ"
-    result.all_messages.return_value = ["m1", "m2"]
-
-    agent = MagicMock()
-    agent.run = AsyncMock(return_value=result)
-
-    sessions = MagicMock()
-    sessions.get.return_value = []
-
-    await handle_text(m, cfg, agent, sessions)
-
-    agent.run.assert_awaited_once()
-    sessions.set.assert_called_once_with(1, ["m1", "m2"])
-    m.answer.assert_awaited_with("ответ")
-
-
-async def test_text_replies_error_when_agent_raises():
-    cfg = make_config(allowed_users=[])
-    m = make_message(text="вопрос", user_id=1)
-
-    agent = MagicMock()
-    agent.run = AsyncMock(side_effect=RuntimeError("boom"))
-
-    sessions = MagicMock()
-    sessions.get.return_value = []
-
-    await handle_text(m, cfg, agent, sessions)
-
-    m.answer.assert_awaited_once_with(ERROR)
-    sessions.set.assert_not_called()  # history must not be persisted on failure
-
-
 def test_find_item_returns_match_or_none():
     cfg = make_config(menu=[{"id": "a", "label": "A"}])
     assert find_item(cfg, "a").label == "A"
     assert find_item(cfg, "missing") is None
 
 
-async def test_menu_unknown_id_uses_fallback_label():
-    cfg = make_config(menu=[{"id": "a", "label": "A"}])
-    c = AsyncMock()
-    c.data = "menu:does_not_exist"
-    c.message = AsyncMock()
-    await handle_menu(c, cfg)
-    assert "задача" in c.message.answer.call_args.args[0]
-    c.answer.assert_awaited_once()
+async def test_start_greets_active_user(tmp_path: Path):
+    svc = make_services(tmp_path)
+    svc.users.upsert_active(1)
+    m = FakeMessage("/start", make_user(1), FakeBot())
+    await handle_start(m, svc, FakeState())
+    assert m.answers[0].text == svc.cfg.ui.greeting
+    assert m.answers[0].reply_markup is not None
 
 
-async def test_start_ignores_message_without_user():
-    cfg = make_config(allowed_users=[])
-    m = make_message(user_id=1)
-    m.from_user = None  # channel post / anonymous admin
-    await handle_start(m, cfg)
-    m.answer.assert_not_awaited()
+async def test_start_unknown_prompts_name(tmp_path: Path):
+    svc = make_services(tmp_path)
+    m = FakeMessage("/start", make_user(2), FakeBot())
+    state = FakeState()
+    await handle_start(m, svc, state)
+    assert "ФИО" in m.answers[-1].text
+    assert await state.get_state() is Onboarding.awaiting_full_name
 
 
-async def test_menu_handles_missing_message():
-    cfg = make_config()
-    c = AsyncMock()
-    c.data = "menu:leave_request"
-    c.message = None  # original message too old
-    await handle_menu(c, cfg)  # must not raise
-    c.answer.assert_awaited_once()
+async def test_text_active_runs_agent_and_archives(tmp_path: Path):
+    svc = make_services(tmp_path)
+    svc.users.upsert_active(1, full_name="Иван")
+    m = FakeMessage("вопрос", make_user(1), FakeBot())
+    with svc.agent.override(model=TestModel()):
+        await handle_text(m, svc, FakeState())
+    assert m.answers  # got a reply
+    lines = (tmp_path / "chats" / "1.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2  # in + out
+
+
+async def test_text_error_replies_and_skips_archive(tmp_path: Path):
+    svc = make_services(tmp_path)
+    svc.users.upsert_active(1)
+    svc.agent = AsyncMock()
+    svc.agent.run = AsyncMock(side_effect=RuntimeError("boom"))
+    m = FakeMessage("вопрос", make_user(1), FakeBot())
+    await handle_text(m, svc, FakeState())
+    assert m.answers[-1].text == ERROR
+    assert not (tmp_path / "chats" / "1.jsonl").exists()
+
+
+async def test_text_ignores_message_without_user(tmp_path: Path):
+    svc = make_services(tmp_path)
+    m = FakeMessage("привет", make_user(1), FakeBot())
+    m.from_user = None
+    await handle_text(m, svc, FakeState())
+    assert m.answers == []
